@@ -1,0 +1,34 @@
+services:
+
+  postgres:
+    image: postgres:latest
+    container_name: postgres-chatbot
+    environment:
+      POSTGRES_USER: myuser
+      POSTGRES_PASSWORD: mypassword
+      POSTGRES_DB: chatbot_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql    # ← removed /data for postgres 18+
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U myuser -d chatbot_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  streamlit:
+    build: .
+    container_name: streamlit-chatbot
+    ports:
+      - "8501:8501"
+    env_file:
+      - .env
+    depends_on:
+      postgres:
+        condition: service_healthy
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+volumes:
+  postgres_data:
